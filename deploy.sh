@@ -9,7 +9,8 @@ DEPLOYPATH="${DEPLOYPATH:-/home/defnemicgiyim/public_html}"
 BACKUPDIR="${BACKUPDIR:-/home/defnemicgiyim}"
 
 if [ -z "$SKIP_COPY" ]; then
-  rsync -a --exclude='.git' --exclude='.gitignore' --exclude='.cpanel.yml' \
+  # -a DEĞİL: -a, public_html'in izin/sahip/grup bilgisini depo klasörününkiyle değiştirip siteyi 403'e düşürüyordu.
+  rsync -rlt --chmod=D755,F644 --exclude='.git' --exclude='.gitignore' --exclude='.cpanel.yml' \
     --exclude='deploy.sh' --exclude='.htaccess' --exclude='htaccess-lang-rules.txt' ./ "$DEPLOYPATH/"
 fi
 
@@ -27,3 +28,8 @@ if [ -f "$HT" ]; then
 else
   cp .htaccess "$HT"
 fi
+
+# Web sunucusunun okuyabilmesi için izinleri düzelt (403 "unable to read htaccess" olmasın)
+chmod 755 "$DEPLOYPATH"
+[ -f "$HT" ] && chmod 644 "$HT"
+exit 0
