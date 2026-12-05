@@ -88,7 +88,12 @@ function render_footer(array $contact, array $categories): string {
     $navProducts = th('nav.products');
     $navContact = th('nav.contact');
     $catalogLabel = th('footer.catalog');
-    $bundleSrc = h(lurl('/assets/js/products.js'));
+    // main.js değişince tarayıcı eski (önbellekteki) kopyayı değil yenisini indirsin
+    $jsPath = BASE_DIR . '/assets/js/main.js';
+    $jsVersion = is_file($jsPath) ? filemtime($jsPath) : time();
+    $dataPath = BASE_DIR . '/data/products.json';
+    $dataVersion = is_file($dataPath) ? filemtime($dataPath) : time();
+    $bundleSrc = h(lurl('/assets/js/products.js')) . '?v=' . $dataVersion;
 
     return <<<HTML
 <footer class="site-footer">
@@ -132,6 +137,6 @@ function render_footer(array $contact, array $categories): string {
 </footer>
 
 <script src="{$bundleSrc}"></script>
-<script src="/assets/js/main.js"></script>
+<script src="/assets/js/main.js?v={$jsVersion}"></script>
 HTML;
 }
