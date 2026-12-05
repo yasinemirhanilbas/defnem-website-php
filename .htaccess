@@ -1,0 +1,45 @@
+Options -Indexes
+
+RewriteEngine On
+
+ErrorDocument 404 /404.php
+
+# İç kullanım dosyaları doğrudan tarayıcıdan erişilemesin
+RewriteRule ^(data|lib|middleware|views|lang)(/|$) - [F,L]
+RewriteRule ^\.env$ - [F,L]
+RewriteRule ^config\.php$ - [F,L]
+# Deploy sırasında geçici olarak yüklenmiş olabilecek zip/yedek dosyaları da kapalı olsun
+RewriteRule \.(zip|sql|bak)$ - [F,L]
+
+RewriteRule ^$ index.php [L]
+RewriteRule ^hakkimizda$ hakkimizda.php [L]
+RewriteRule ^iletisim$ iletisim.php [L]
+RewriteRule ^urunler$ urunler.php [L]
+RewriteRule ^katalog$ katalog.php [L]
+
+# Eski .html adresleri yeni temiz adreslere kalıcı (301) yönlendirilsin —
+# arama motorlarındaki/kaydedilmiş linkler kırılmasın.
+RewriteRule ^index\.html$ / [R=301,L]
+RewriteRule ^hakkimizda\.html$ /hakkimizda [R=301,L]
+RewriteRule ^iletisim\.html$ /iletisim [R=301,L]
+RewriteRule ^urunler\.html$ /urunler [R=301,L]
+RewriteRule ^katalog\.html$ /katalog [R=301,L]
+RewriteRule ^urun/([^/]+)/?$ urun.php?slug=$1 [L,QSA]
+RewriteRule ^assets/js/products\.js$ products-bundle.php [L]
+
+# Çok dilli adresler: Türkçe adresler ön eksiz kalır; İngilizce /en/..., Arapça /ar/... altında
+# aynı sayfa dosyalarına yönlenir. Sayfa dilini config.php istek adresinin ön ekinden belirler.
+RewriteRule ^(en|ar)/?$ index.php [L]
+RewriteRule ^(en|ar)/hakkimizda/?$ hakkimizda.php [L]
+RewriteRule ^(en|ar)/iletisim/?$ iletisim.php [L]
+RewriteRule ^(en|ar)/urunler/?$ urunler.php [L]
+RewriteRule ^(en|ar)/katalog/?$ katalog.php [L]
+RewriteRule ^(en|ar)/urun/([^/]+)/?$ urun.php?slug=$2 [L,QSA]
+RewriteRule ^(en|ar)/assets/js/products\.js$ products-bundle.php [L]
+
+# Admin: tek bir front controller, kalan yol _route parametresine geçer.
+# Not: "admin/" -> "admin/index.php" yeniden yazıldıktan sonra Apache bu yeni adresi
+# kurallara karşı BAŞTAN tekrar test eder — bu yüzden aşağıdaki kural "index.php"yi
+# bir rota sanıp tekrar eşleşmesin diye (?!index\.php$) ile hariç tutuluyor.
+RewriteRule ^admin/?$ admin/index.php [L]
+RewriteRule ^admin/(?!index\.php$)(.+)$ admin/index.php?_route=$1 [L,QSA]

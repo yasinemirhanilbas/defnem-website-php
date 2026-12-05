@@ -1,0 +1,10 @@
+# Canlı sitede admin panelinden yönetilen / sunucuya özel dosyalar — depoya girmez
+.env
+data/
+assets/img/products-v2/
+assets/pdf/
+assets/video/
+
+# Yerel araç klasörleri ve yükleme paketleri
+.claude/
+*.zip
