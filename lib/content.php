@@ -7,29 +7,54 @@ function content_path(): string {
 function &content_cache_ref(): array {
     static $content = null;
     if ($content === null) {
-        $content = json_decode(file_get_contents(content_path()), true);
+        $decoded = json_decode((string) @file_get_contents(content_path()), true);
+        $content = is_array($decoded) ? $decoded : [];
         migrate_contact_2026($content);
     }
     return $content;
 }
 
+// Dosyayı önce geçici dosyaya yazıp yeniden adlandırır: yarım yazılmış content.json oluşmaz.
+function content_write_atomic(array $content): bool {
+    $json = json_encode($content, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($json === false) return false;
+    $tmp = content_path() . '.tmp' . getmypid();
+    if (file_put_contents($tmp, $json . "
+", LOCK_EX) === false) { @unlink($tmp); return false; }
+    if (!rename($tmp, content_path())) { @unlink($tmp); return false; }
+    return true;
+}
+
 // Tek seferlik: canlı sitedeki iletişim verisini yeni yapıya taşır (WhatsApp ayrı numara, iki telefon,
-// tek şube). İşaret anahtarı kaydedildikten sonra bir daha çalışmaz; admin panelinden yapılan
-// değişiklikler ezilmez. Çalışmadan önce data/ içine yedek alınır.
+// tek şube). Kilit altında, dosya yeniden okunarak çalışır; yedek ve yazma başarısız olursa hiçbir şey
+// değişmez (bir sonraki istekte yeniden denenir). İşaret anahtarı yazıldıktan sonra bir daha çalışmaz,
+// admin panelinden yapılan değişiklikler ezilmez.
 function migrate_contact_2026(array &$content): void {
     if (!empty($content['migrations']['contact2026']) || !isset($content['contact'])) return;
-    $c = &$content['contact'];
-    if (!isset($c['whatsapp'])) $c['whatsapp'] = $c['phone'] ?? '05323644258';
-    $c['whatsapp'] = '05323644258';
-    $c['phone'] = '05321784058';
-    $c['phone2'] = '05324903258';
-    $c['addressBranch'] = 'Sururi, Yeşildirek Bakkal Sokak No:6, 34120 Fatih/İstanbul';
-    unset($c['addressBranch2']);
-    $content['migrations']['contact2026'] = true;
-    if (function_exists('backup_before_write')) @backup_before_write(content_path(), 'content');
-    @file_put_contents(content_path(),
-        json_encode($content, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "
-", LOCK_EX);
+    $lock = @fopen(DATA_DIR . '/.migrate.lock', 'c');
+    if (!$lock || !flock($lock, LOCK_EX)) { if ($lock) fclose($lock); return; }
+    try {
+        $fresh = json_decode((string) @file_get_contents(content_path()), true);
+        if (!is_array($fresh) || !isset($fresh['contact'])) return;
+        if (!empty($fresh['migrations']['contact2026'])) { $content = $fresh; return; }
+        $c = &$fresh['contact'];
+        $c['whatsapp'] = '05323644258';
+        $c['phone'] = '05321784058';
+        $c['phone2'] = '05324903258';
+        $c['addressBranch'] = 'Sururi, Yeşildirek Bakkal Sokak No:6, 34120 Fatih/İstanbul';
+        unset($c['addressBranch2']);
+        unset($c);
+        $fresh['migrations']['contact2026'] = true;
+        if (!function_exists('backup_before_write')) return;
+        backup_before_write(content_path(), 'content');
+        if (content_write_atomic($fresh)) $content = $fresh;
+        else error_log('defnem: iletisim tasimasi yazilamadi (data/ izinlerini kontrol edin)');
+    } catch (Throwable $e) {
+        error_log('defnem: iletisim tasimasi hatasi: ' . $e->getMessage());
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
 }
 
 function get_content(): array {
