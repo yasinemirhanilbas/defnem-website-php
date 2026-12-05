@@ -8,8 +8,28 @@ function &content_cache_ref(): array {
     static $content = null;
     if ($content === null) {
         $content = json_decode(file_get_contents(content_path()), true);
+        migrate_contact_2026($content);
     }
     return $content;
+}
+
+// Tek seferlik: canlı sitedeki iletişim verisini yeni yapıya taşır (WhatsApp ayrı numara, iki telefon,
+// tek şube). İşaret anahtarı kaydedildikten sonra bir daha çalışmaz; admin panelinden yapılan
+// değişiklikler ezilmez. Çalışmadan önce data/ içine yedek alınır.
+function migrate_contact_2026(array &$content): void {
+    if (!empty($content['migrations']['contact2026']) || !isset($content['contact'])) return;
+    $c = &$content['contact'];
+    if (!isset($c['whatsapp'])) $c['whatsapp'] = $c['phone'] ?? '05323644258';
+    $c['whatsapp'] = '05323644258';
+    $c['phone'] = '05321784058';
+    $c['phone2'] = '05324903258';
+    $c['addressBranch'] = 'Sururi, Yeşildirek Bakkal Sokak No:6, 34120 Fatih/İstanbul';
+    unset($c['addressBranch2']);
+    $content['migrations']['contact2026'] = true;
+    if (function_exists('backup_before_write')) @backup_before_write(content_path(), 'content');
+    @file_put_contents(content_path(),
+        json_encode($content, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "
+", LOCK_EX);
 }
 
 function get_content(): array {
