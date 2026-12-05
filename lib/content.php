@@ -7,7 +7,11 @@ function content_path(): string {
 function &content_cache_ref(): array {
     static $content = null;
     if ($content === null) {
-        $decoded = json_decode((string) @file_get_contents(content_path()), true);
+        $raw = @file_get_contents(content_path());
+        $decoded = $raw === false ? null : json_decode($raw, true);
+        if (!is_array($decoded) && is_file(content_path())) {
+            error_log('defnem: content.json okunamadi veya bozuk');
+        }
         $content = is_array($decoded) ? $decoded : [];
         migrate_contact_2026($content);
     }
@@ -32,7 +36,8 @@ function content_write_atomic(array $content): bool {
 function migrate_contact_2026(array &$content): void {
     if (!empty($content['migrations']['contact2026']) || !isset($content['contact'])) return;
     $lock = @fopen(DATA_DIR . '/.migrate.lock', 'c');
-    if (!$lock || !flock($lock, LOCK_EX)) { if ($lock) fclose($lock); return; }
+    // Engelleyici olmayan kilit: başka bir istek taşıma yapıyorsa bu istek beklemeden devam eder.
+    if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) { if ($lock) fclose($lock); return; }
     try {
         $fresh = json_decode((string) @file_get_contents(content_path()), true);
         if (!is_array($fresh) || !isset($fresh['contact'])) return;
