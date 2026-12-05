@@ -216,7 +216,7 @@ p { margin: 0 0 1em; }
 .hero-actions { display: flex; gap: 16px; margin-top: 32px; flex-wrap: wrap; }
 .hero-stats { display: flex; gap: 36px; margin-top: 48px; flex-wrap: wrap; }
 .hero-stats div strong { display: block; font-family: var(--ff-heading); font-size: 30px; color: var(--plum); }
-.hero-stats div span { font-size: 13px; color: var(--text-light); text-transform: uppercase; letter-spacing: .06em; }
+.hero-stats div > span { font-size: 13px; color: var(--text-light); text-transform: uppercase; letter-spacing: .06em; }
 
 .hero-media { position: relative; }
 .hero-media .frame {
