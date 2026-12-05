@@ -1,0 +1,11 @@
+
+# Çok dilli adresler: Türkçe adresler ön eksiz kalır; İngilizce /en/..., Arapça /ar/... altında
+# aynı sayfa dosyalarına yönlenir. Sayfa dilini config.php istek adresinin ön ekinden belirler.
+RewriteRule ^(en|ar)/?$ index.php [L]
+RewriteRule ^(en|ar)/hakkimizda/?$ hakkimizda.php [L]
+RewriteRule ^(en|ar)/iletisim/?$ iletisim.php [L]
+RewriteRule ^(en|ar)/urunler/?$ urunler.php [L]
+RewriteRule ^(en|ar)/katalog/?$ katalog.php [L]
+RewriteRule ^(en|ar)/urun/([^/]+)/?$ urun.php?slug=$2 [L,QSA]
+RewriteRule ^(en|ar)/assets/js/products\.js$ products-bundle.php [L]
+

@@ -1,7 +1,4 @@
 ---
 deployment:
   tasks:
-    # Depodaki dosyaları canlı siteye kopyalar. data/, .env ve admin'den yüklenen görsel/PDF/video
-    # depoda olmadığı için (ve rsync --delete kullanılmadığı için) canlıdaki hali korunur.
-    - export DEPLOYPATH=/home/defnemicgiyim/public_html/
-    - /bin/rsync -a --exclude='.git' --exclude='.gitignore' --exclude='.cpanel.yml' ./ $DEPLOYPATH
+    - /bin/bash deploy.sh
